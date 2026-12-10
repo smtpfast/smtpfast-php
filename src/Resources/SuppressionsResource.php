@@ -55,7 +55,7 @@ final class SuppressionsResource
     /**
      * List suppressions. `GET /v1/suppressions`
      *
-     * @param 'all'|'hard_bounce'|'complaint'|'manual'|'unsubscribe'|null $reason
+     * @param 'all'|'hard_bounce'|'soft_bounce_repeat'|'failed_validation'|'complaint'|'manual'|'unsubscribe'|null $reason
      * @param RequestOptions $options
      * @return SuppressionList
      */

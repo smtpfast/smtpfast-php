@@ -67,7 +67,7 @@ final class DomainsResource
     }
 
     /**
-     * Turn inbound receiving on or off. `PATCH /v1/domains/{id}`
+     * Update domain settings. `PATCH /v1/domains/{id}`
      *
      * @param UpdateDomainReceivingParams $params
      * @param RequestOptions $options

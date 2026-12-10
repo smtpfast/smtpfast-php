@@ -31,6 +31,12 @@ abstract class ClientResources
 
     public readonly BillingResource $billing;
 
+    public readonly TopicsResource $topics;
+
+    public readonly EventsResource $events;
+
+    public readonly AutomationsResource $automations;
+
     public readonly SuppressionsResource $suppressions;
 
     public readonly BroadcastsResource $broadcasts;
@@ -62,6 +68,9 @@ abstract class ClientResources
         $this->account = new AccountResource($core);
         $this->team = new TeamResource($core);
         $this->billing = new BillingResource($core);
+        $this->topics = new TopicsResource($core);
+        $this->events = new EventsResource($core);
+        $this->automations = new AutomationsResource($core);
         $this->suppressions = new SuppressionsResource($core);
         $this->broadcasts = new BroadcastsResource($core);
         $this->templates = new TemplatesResource($core);

@@ -18,6 +18,8 @@ use SMTPfast\Types;
  * @phpstan-import-type Email from Types
  * @phpstan-import-type EmailList from Types
  * @phpstan-import-type EmailSummary from Types
+ * @phpstan-import-type EmailValidation from Types
+ * @phpstan-import-type EmailValidationList from Types
  * @phpstan-import-type GetEmailMetricsResponse from Types
  * @phpstan-import-type ListClickedLinksResponse from Types
  * @phpstan-import-type SendEmailRequest from Types
@@ -26,6 +28,8 @@ use SMTPfast\Types;
  * @phpstan-import-type ShareEmailResponse from Types
  * @phpstan-import-type UpdateEmailParams from Types
  * @phpstan-import-type UpdateEmailResponse from Types
+ * @phpstan-import-type ValidateEmailBatchParams from Types
+ * @phpstan-import-type ValidateEmailParams from Types
  * @phpstan-import-type RequestOptions from Core
  */
 final class EmailsResource
@@ -151,5 +155,29 @@ final class EmailsResource
     public function listClickedLinks(?int $days = null, ?string $domainId = null, ?string $url = null, array $options = []): mixed
     {
         return $this->core->request('GET', '/v1/emails/clicked-links', query: ['days' => $days, 'domain_id' => $domainId, 'url' => $url], options: $options);
+    }
+
+    /**
+     * Validate an email address. `POST /v1/emails/validate`
+     *
+     * @param ValidateEmailParams $params
+     * @param RequestOptions $options
+     * @return EmailValidation
+     */
+    public function validate(array $params, ?string $idempotencyKey = null, array $options = []): mixed
+    {
+        return $this->core->request('POST', '/v1/emails/validate', body: $params, bodyShape: 'validateEmail', idempotent: true, idempotencyKey: $idempotencyKey, options: $options);
+    }
+
+    /**
+     * Validate up to 100 addresses. `POST /v1/emails/validate/batch`
+     *
+     * @param ValidateEmailBatchParams $params
+     * @param RequestOptions $options
+     * @return EmailValidationList
+     */
+    public function validateBatch(array $params, ?string $idempotencyKey = null, array $options = []): mixed
+    {
+        return $this->core->request('POST', '/v1/emails/validate/batch', body: $params, bodyShape: 'validateEmailBatch', idempotent: true, idempotencyKey: $idempotencyKey, options: $options);
     }
 }
