@@ -18,6 +18,8 @@ use SMTPfast\Types;
  * @phpstan-import-type CreateAutomationRequest from Types
  * @phpstan-import-type DeleteAutomationResponse from Types
  * @phpstan-import-type ListAutomationsResponse from Types
+ * @phpstan-import-type SendAutomationStepTestParams from Types
+ * @phpstan-import-type SendAutomationStepTestResponse from Types
  * @phpstan-import-type UpdateAutomationRequest from Types
  * @phpstan-import-type RequestOptions from Core
  */
@@ -151,6 +153,18 @@ final class AutomationsResource
     public function archive(string $id, array $options = []): mixed
     {
         return $this->core->request('POST', '/v1/automations/{id}/archive', pathParams: ['id' => $id], options: $options);
+    }
+
+    /**
+     * Send a test of an automation email step. `POST /v1/automations/{id}/steps/{key}/test`
+     *
+     * @param SendAutomationStepTestParams $params
+     * @param RequestOptions $options
+     * @return SendAutomationStepTestResponse
+     */
+    public function sendStepTest(string $id, string $key, array $params, array $options = []): mixed
+    {
+        return $this->core->request('POST', '/v1/automations/{id}/steps/{key}/test', pathParams: ['id' => $id, 'key' => $key], body: $params, bodyShape: 'sendAutomationStepTest', options: $options);
     }
 
     /**

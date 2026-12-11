@@ -41,7 +41,8 @@ namespace SMTPfast;
  * JSON array of email objects (1 to 100). Each item accepts the same fields as POST /v1/emails, attachments included, with the same per-message limits. 
  * @phpstan-type BatchSendRequest list<SendEmailRequest>
  * @phpstan-type BatchSendResponse array{'batch_id': string, 'count': int, 'emails': list<array{'id': string, 'status': 'queued'|'scheduled'|'failed'}>, 'data': list<array{'id': string}>, 'warnings'?: list<SendWarning>}
- * @phpstan-type CreateContactRequest array{'email': string, 'firstName'?: string, 'lastName'?: string, 'first_name'?: string, 'last_name'?: string, 'unsubscribed'?: bool, 'properties'?: array<string, string|int|float|bool|null>, 'segment_ids'?: list<string>}
+ * @phpstan-type CreateContactRequest array{'email': string, 'firstName'?: string, 'lastName'?: string, 'first_name'?: string, 'last_name'?: string, 'unsubscribed'?: bool, 'trigger_automations'?: bool, 'properties'?: array<string, string|int|float|bool|null>, 'segment_ids'?: list<string>, 'topics'?: list<ContactTopicChoice>}
+ * @phpstan-type ContactTopicChoice array{'id': string, 'subscription': 'opt_in'|'opt_out'}
  * @phpstan-type UpdateContactRequest array{'firstName'?: string, 'lastName'?: string, 'first_name'?: string, 'last_name'?: string, 'unsubscribed'?: bool, 'properties'?: array<string, mixed>, 'segment_ids'?: list<string>}
  * @phpstan-type ContactProperty array{'id': string, 'key': string, 'type': 'string'|'number', 'fallback_value': string|int|float|null, 'created_at': string}
  * @phpstan-type Success array{'success': bool}
@@ -53,8 +54,8 @@ namespace SMTPfast;
  * @phpstan-type ContactExport array{'object': string, 'has_more': bool, 'data': list<ContactListItem>, 'exported_at': string}
  * @phpstan-type SegmentContactList array{'object': string, 'has_more': bool, 'data': list<ContactListItem>, 'segment': array{'id': string, 'name': string}, 'page': int, 'page_size': int, 'total': int}
  * Create or update up to 500 contacts, matched by email. Fields sent replace the stored ones; fields left out stay. segment_ids only adds memberships.
- * @phpstan-type CreateContactBatchRequest array{'contacts': list<CreateContactRequest>, 'segment_ids'?: list<string>, 'trigger_automations'?: bool}
- * @phpstan-type ContactBatchCreated array{'object': string, 'has_more': bool, 'data': list<ContactSummary>}
+ * @phpstan-type CreateContactBatchRequest array{'contacts': list<CreateContactRequest>, 'segment_ids'?: list<string>, 'topics'?: list<ContactTopicChoice>, 'trigger_automations'?: bool, 'on_conflict'?: 'upsert'|'skip', 'existing'?: 'update'|'skip', 'skip_invalid'?: bool}
+ * @phpstan-type ContactBatchCreated array{'object': string, 'has_more': bool, 'data': list<ContactBatchItem>, 'errors': list<array{'index': int, 'email': string|null, 'error': string}>}
  * @phpstan-type ContactSummary array{'id': string, 'email': string, 'first_name'?: string|null, 'last_name'?: string|null, 'created_at': string, 'unsubscribed': bool, 'disposable': bool, 'suppressed': bool, 'segments'?: list<array{'id': string, 'name': string, 'color': string|null}>}
  * @phpstan-type SegmentSummary array{'id': string, 'name': string, 'description'?: string|null, 'color'?: string|null, 'contact_count'?: int, 'created_at'?: string, 'updated_at'?: string}
  * @phpstan-type CreateSegmentRequest array{'name': string, 'description'?: string|null, 'color'?: string|null}
@@ -129,6 +130,7 @@ namespace SMTPfast;
  * @phpstan-type Error array{'error': string}
  * Details of the audience, such as the segment_id
  * @phpstan-type AudienceMeta array<string, mixed>
+ * @phpstan-type ContactBatchItem array{'id': string, 'email': string, 'first_name'?: string|null, 'last_name'?: string|null, 'created_at': string, 'unsubscribed': bool, 'disposable': bool, 'suppressed': bool, 'segments'?: list<array{'id': string, 'name': string, 'color': string|null}>, 'created': bool, 'skipped': bool}
  * @phpstan-type LinkDomainError array{'error': string, 'code'?: 'invalid_hostname'|'reserved_hostname'|'no_matching_domain'|'domain_not_verified'|'link_domain_exists'|'link_domains_unavailable'|'link_domains_at_capacity'|'plan_upgrade_required'|'cloudflare_error'}
  * @phpstan-type CreateLinkDomainRequest array{'hostname': string}
  * @phpstan-type LinkDomainDnsRecord array{'type': 'CNAME'|'TXT', 'name': string, 'value': string, 'ttl': string, 'purpose': string, 'required': bool, 'status': 'pending'|'verified'|'not_needed'}
@@ -152,15 +154,29 @@ namespace SMTPfast;
  * @phpstan-type UpdateContactTopicsRequest array{'topics': list<array{'id': string, 'subscription': 'opt_in'|'opt_out'}>}
  * @phpstan-type SendEventRequest array{'event': string, 'email'?: string, 'contact_id'?: string, 'payload'?: array<string, mixed>, 'occurred_at'?: string, 'create_contact'?: bool}
  * @phpstan-type ContactEvent array{'object': string, 'id': string, 'event': string, 'contact_id': string, 'payload': array<string, mixed>|null, 'occurred_at': string, 'created_at': string}
- * @phpstan-type AutomationStep array{'key': string, 'type': 'trigger'|'send_email'|'delay'|'wait_until'|'condition'|'add_to_segment'|'remove_from_segment', 'config': array<string, mixed>}
- * @phpstan-type AutomationConnection array{'from': string, 'to': string, 'type'?: 'default'|'condition_met'|'condition_not_met'}
+ * @phpstan-type AutomationStep array{'key': string, 'type': 'trigger'|'send_email'|'delay'|'wait_until'|'wait_for'|'condition'|'add_to_segment'|'remove_from_segment', 'config': AutomationTriggerConfig|AutomationSendEmailConfig|AutomationDelayConfig|AutomationWaitUntilConfig|AutomationWaitForConfig|AutomationCondition|AutomationSegmentConfig}
+ * type trigger. One of the trigger types and what it points at; Resend's { event_name } alone means an event trigger.
+ * @phpstan-type AutomationTriggerConfig array{'type'?: 'form_confirmed'|'segment_added'|'topic_subscribed'|'contact_created'|'event'|'date_property'|'manual', 'form_id'?: string, 'segment_id'?: string, 'topic_id'?: string, 'event_name'?: string, 'property'?: string, 'recurrence'?: 'yearly'|'once', 'offset_days'?: int, 'time'?: string, 'filter'?: AutomationCondition}
+ * type send_email. The body (markdown or html, and text when sent) must contain {{unsubscribe_url}}.
+ * @phpstan-type AutomationSendEmailConfig array{'subject': string, 'preview_text'?: string, 'markdown'?: string, 'html'?: string, 'text'?: string, 'from'?: string, 'reply_to'?: string, 'topic_id'?: string, 'max_late_hours'?: int}
+ * type delay: 1 minute to 90 days.
+ * @phpstan-type AutomationDelayConfig array{'duration': string}
+ * type wait_until: the next such local time.
+ * @phpstan-type AutomationWaitUntilConfig array{'time': string, 'days'?: list<'mon'|'tue'|'wed'|'thu'|'fri'|'sat'|'sun'>, 'timezone'?: 'contact'|'team'}
+ * type wait_for (or Resend's wait_for_event): wait until the contact does this, or the timeout. Leaves by event_received or timeout connections.
+ * @phpstan-type AutomationWaitForConfig array{'type'?: 'event'|'email_opened'|'email_clicked', 'event_name'?: string, 'step_key'?: string, 'url'?: string, 'timeout': string}
+ * type condition (and a trigger's filter). Leaves by condition_met and condition_not_met connections.
+ * @phpstan-type AutomationCondition array{'type': 'rule'|'and'|'or'|'in_segment'|'subscribed_to_topic'|'email_opened'|'email_clicked'|'event_since_entry', 'field'?: string, 'operator'?: 'eq'|'neq'|'gt'|'gte'|'lt'|'lte'|'contains'|'starts_with'|'ends_with'|'exists'|'not_exists'|'is_empty', 'value'?: string|int|float|bool|null, 'rules'?: list<array<string, mixed>>, 'segment_id'?: string, 'topic_id'?: string, 'step_key'?: string, 'url'?: string, 'event_name'?: string}
+ * type add_to_segment or remove_from_segment.
+ * @phpstan-type AutomationSegmentConfig array{'segment_id': string}
+ * @phpstan-type AutomationConnection array{'from': string, 'to': string, 'type'?: 'default'|'condition_met'|'condition_not_met'|'event_received'|'timeout'}
  * @phpstan-type AutomationSummary array{'object': string, 'id': string, 'name': string, 'description': string|null, 'status': 'draft'|'active'|'paused'|'archived', 'paused_reason': string|null, 'paused_detail'?: string|null, 'paused_at'?: string|null, 'has_unpublished_changes': bool, 'trigger': array{'type'?: string, 'ref'?: string|null}|null, 'activated_at'?: string|null, 'archived_at'?: string|null, 'created_at': string, 'updated_at': string, 'published_version': int|null, 'stats': array{'active': int, 'entered_30d': int, 'completed_30d': int, 'goal_30d': int}}
  * @phpstan-type Automation array{'object': string, 'id': string, 'name': string, 'description': string|null, 'status': 'draft'|'active'|'paused'|'archived', 'paused_reason': string|null, 'paused_detail'?: string|null, 'paused_at'?: string|null, 'has_unpublished_changes': bool, 'trigger': array{'type'?: string, 'ref'?: string|null}|null, 'activated_at'?: string|null, 'archived_at'?: string|null, 'created_at': string, 'updated_at': string, 'steps': list<AutomationStep>, 'connections': list<AutomationConnection>, 'settings': array<string, mixed>, 'published': array{'id'?: string, 'version'?: int, 'created_at'?: string, 'steps'?: list<AutomationStep>, 'connections'?: list<AutomationConnection>, 'settings'?: array<string, mixed>}|null}
  * @phpstan-type CreateAutomationRequest array{'name': string, 'description'?: string|null, 'steps'?: list<AutomationStep>, 'connections'?: list<AutomationConnection>, 'settings'?: array<string, mixed>}
  * @phpstan-type UpdateAutomationRequest array{'name'?: string, 'description'?: string|null, 'steps'?: list<AutomationStep>, 'connections'?: list<AutomationConnection>, 'settings'?: array<string, mixed>}
  * @phpstan-type StartAutomationRunRequest array{'contact_id'?: string, 'email'?: string, 'test'?: bool}
- * @phpstan-type AutomationRun array{'object': string, 'id': string, 'automation_id': string, 'version': int|null, 'status': 'running'|'completed'|'exited'|'failed', 'exit_reason': string|null, 'contact': array{'id': string, 'email': string}, 'step_key': string|null, 'next_run_at'?: string|null, 'goal_reached_at'?: string|null, 'test': bool, 'started_at': string, 'completed_at': string|null, 'created_at': string, 'steps'?: list<array{'key'?: string, 'type'?: string, 'outcome'?: 'sent'|'skipped'|'yes'|'no'|'done'|'failed', 'skip_reason'?: string|null, 'email_id'?: string|null, 'created_at'?: string}>}
- * @phpstan-type AutomationMetrics array{'object': string, 'automation_id': string, 'from': string, 'to': string, 'version'?: int|null, 'entered': int, 'active': int, 'completed': int, 'exited': int, 'failed': int, 'goal_reached': int, 'goal_rate': int|float|null, 'exit_reasons': array<string, int>, 'steps': list<array{'key'?: string, 'sent'?: int, 'skipped'?: int, 'condition_yes'?: int, 'condition_no'?: int, 'done'?: int, 'delivered'?: int, 'opened'?: int, 'clicked'?: int, 'unsubscribed'?: int, 'bounced'?: int, 'complained'?: int, 'waiting_now'?: int}>}
+ * @phpstan-type AutomationRun array{'object': string, 'id': string, 'automation_id': string, 'version': int|null, 'status': 'running'|'completed'|'exited'|'failed', 'exit_reason': string|null, 'contact': array{'id': string, 'email': string}|null, 'step_key': string|null, 'next_run_at'?: string|null, 'goal_reached_at'?: string|null, 'test': bool, 'started_at': string, 'completed_at': string|null, 'created_at': string, 'steps'?: list<array{'key'?: string, 'type'?: string, 'outcome'?: 'sent'|'skipped'|'yes'|'no'|'done'|'failed', 'skip_reason'?: string|null, 'email_id'?: string|null, 'created_at'?: string}>}
+ * @phpstan-type AutomationMetrics array{'object': string, 'automation_id': string, 'from': string, 'to': string, 'version'?: int|null, 'entered': int, 'active': int, 'completed': int, 'exited': int, 'failed': int, 'goal_reached': int, 'goal_rate': int|float|null, 'exit_reasons': array<string, int>, 'waiting_to_enter'?: int, 'entry_limit_per_hour'?: int, 'steps': list<array{'key'?: string, 'sent'?: int, 'skipped'?: int, 'condition_yes'?: int, 'condition_no'?: int, 'done'?: int, 'delivered'?: int, 'opened'?: int, 'clicked'?: int, 'unsubscribed'?: int, 'bounced'?: int, 'complained'?: int, 'waiting_now'?: int}>}
  * @phpstan-type EmailValidation array{'object': string, 'email': string, 'result': 'deliverable'|'risky'|'undeliverable'|'unknown', 'checks': array{'syntax': 'high'|'medium'|'low'|null, 'dns': 'high'|'medium'|'low'|null, 'mailbox': 'high'|'medium'|'low'|null, 'role': 'high'|'medium'|'low'|null, 'disposable': 'high'|'medium'|'low'|null, 'random': 'high'|'medium'|'low'|null}, 'did_you_mean': string|null, 'source': 'local'|'cache'|'ses', 'credits_used': int}
  * @phpstan-type EmailValidationList array{'object': string, 'has_more': bool, 'data': list<EmailValidation>, 'credits_used': int}
  * @phpstan-type ListLogsResponse array{'object'?: string, 'has_more'?: bool, 'data'?: list<LogEvent>}
@@ -217,7 +233,7 @@ namespace SMTPfast;
  * @phpstan-type CreateContactResponse ContactCreated|ContactBatchCreated
  * @phpstan-type DeleteContactsParams array{'ids'?: list<string>, 'confirm'?: 'all', 'status'?: 'all'|'subscribed'|'unsubscribed'}
  * @phpstan-type DeleteContactsResponse array<string, mixed>
- * @phpstan-type GetCapabilitiesResponse array{'api_key_id': string, 'user_id': string, 'scopes': list<string>, 'team_id': string|null, 'team_sending_status': string|null, 'account': array{'tier'?: string, 'plan_status'?: 'paid'|'free'|'none', 'status'?: string}, 'send_checks': array{'display_name_enforced'?: bool, 'link_scan_enforced'?: bool}, 'rate_limit': array{'per_second'?: int, 'remaining'?: int, 'reset'?: int}}
+ * @phpstan-type GetCapabilitiesResponse array{'api_key_id': string, 'user_id': string, 'scopes': list<string>, 'team_id': string|null, 'team_sending_status': string|null, 'team_sending_paused'?: bool, 'account': array{'tier'?: string, 'plan_status'?: 'paid'|'free'|'none', 'status'?: string}, 'send_checks': array{'display_name_enforced'?: bool, 'link_scan_enforced'?: bool}, 'rate_limit': array{'per_second'?: int, 'remaining'?: int, 'reset'?: int}}
  * @phpstan-type GetAccountActivationResponse array{'status': 'pending'|'active'|'rejected', 'plan': string, 'email_verified': bool, 'free_trial_requested_at': string|null, 'rejection_reason': string|null}
  * @phpstan-type RequestFreeTrialParams array{'use_case': string, 'source'?: string, 'source_other'?: string}
  * @phpstan-type RequestFreeTrialResponse array{'requested': bool, 'message': string}
@@ -244,6 +260,8 @@ namespace SMTPfast;
  * @phpstan-type SendEventResponse array{'object': string, 'id': string}
  * @phpstan-type ListAutomationsResponse array{'object': string, 'has_more': bool, 'data': list<AutomationSummary>}
  * @phpstan-type DeleteAutomationResponse array{'object': string, 'id': string, 'deleted': bool}
+ * @phpstan-type SendAutomationStepTestParams array{'to': string}
+ * @phpstan-type SendAutomationStepTestResponse array{'object': string, 'id': string, 'status': string}
  * @phpstan-type ListAutomationRunsResponse array{'object': string, 'has_more': bool, 'data': list<AutomationRun>}
  * @phpstan-type AddSuppressionsBatchParams array{'emails': list<string>}
  * @phpstan-type AddSuppressionsBatchResponse array<string, mixed>
