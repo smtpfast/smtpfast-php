@@ -16,6 +16,7 @@ namespace SMTPfast;
 final class BodyShapes
 {
     public const BODIES = [
+        'submitFeedback' => ['o' => 1, 'p' => ['metadata' => ['o' => 1]]],
         'sendEmail' => ['o' => 1, 'p' => ['template' => ['o' => 1, 'p' => ['variables' => ['o' => 1]]], 'attachments' => ['i' => ['o' => 1]], 'tags' => ['i' => ['o' => 1]], 'headers' => ['o' => 1]]],
         'sendEmailBatch' => ['i' => ['o' => 1, 'p' => ['template' => ['o' => 1, 'p' => ['variables' => ['o' => 1]]], 'attachments' => ['i' => ['o' => 1]], 'tags' => ['i' => ['o' => 1]], 'headers' => ['o' => 1]]]],
         'updateEmail' => ['o' => 1],
@@ -36,9 +37,11 @@ final class BodyShapes
         'createInboxDraft' => ['o' => 1, 'p' => ['attachments' => ['i' => ['o' => 1]]]],
         'updateInboxDraft' => ['o' => 1, 'p' => ['attachments' => ['i' => ['o' => 1]]]],
         'sendInboxDraft' => ['o' => 1],
+        'createAgent' => ['o' => 1],
+        'updateAgent' => ['o' => 1],
         'createContactProperty' => ['o' => 1],
         'updateContactProperty' => ['o' => 1],
-        'createContact' => ['o' => 1, 'p' => ['properties' => ['o' => 1], 'contacts' => ['i' => ['o' => 1, 'p' => ['properties' => ['o' => 1]]]]]],
+        'createContact' => ['o' => 1, 'p' => ['properties' => ['o' => 1], 'topics' => ['i' => ['o' => 1]], 'contacts' => ['i' => ['o' => 1, 'p' => ['properties' => ['o' => 1], 'topics' => ['i' => ['o' => 1]]]]]]],
         'deleteContacts' => ['o' => 1],
         'createSegment' => ['o' => 1],
         'updateSegment' => ['o' => 1],
@@ -55,8 +58,9 @@ final class BodyShapes
         'updateTopic' => ['o' => 1],
         'createEvent' => ['o' => 1, 'p' => ['payload' => ['o' => 1]]],
         'sendEvent' => ['o' => 1, 'p' => ['payload' => ['o' => 1]]],
-        'createAutomation' => ['o' => 1, 'p' => ['steps' => ['i' => ['o' => 1, 'p' => ['config' => ['o' => 1]]]], 'connections' => ['i' => ['o' => 1]], 'settings' => ['o' => 1]]],
-        'updateAutomation' => ['o' => 1, 'p' => ['steps' => ['i' => ['o' => 1, 'p' => ['config' => ['o' => 1]]]], 'connections' => ['i' => ['o' => 1]], 'settings' => ['o' => 1]]],
+        'createAutomation' => ['o' => 1, 'p' => ['steps' => ['i' => ['o' => 1, 'p' => ['config' => ['o' => 1, 'p' => ['filter' => ['o' => 1, 'p' => ['rules' => ['i' => ['o' => 1]]]], 'rules' => ['i' => ['o' => 1]]]]]]], 'connections' => ['i' => ['o' => 1]], 'settings' => ['o' => 1]]],
+        'updateAutomation' => ['o' => 1, 'p' => ['steps' => ['i' => ['o' => 1, 'p' => ['config' => ['o' => 1, 'p' => ['filter' => ['o' => 1, 'p' => ['rules' => ['i' => ['o' => 1]]]], 'rules' => ['i' => ['o' => 1]]]]]]], 'connections' => ['i' => ['o' => 1]], 'settings' => ['o' => 1]]],
+        'sendAutomationStepTest' => ['o' => 1],
         'startAutomationRun' => ['o' => 1],
         'addSuppressionsBatch' => ['o' => 1],
         'removeSuppressionsBatch' => ['o' => 1],
@@ -80,10 +84,10 @@ final class BodyShapes
         'createWebhook' => ['o' => 1],
         'updateWebhook' => ['o' => 1],
         'patchWebhook' => ['o' => 1],
-        'createSignupForm' => ['o' => 1],
+        'createSignupForm' => ['o' => 1, 'p' => ['custom_fields' => ['i' => ['o' => 1]]]],
         'createLinkDomain' => ['o' => 1],
         'previewFormWelcomeEmail' => ['o' => 1, 'p' => ['sample' => ['o' => 1]]],
-        'updateSignupForm' => ['o' => 1],
+        'updateSignupForm' => ['o' => 1, 'p' => ['custom_fields' => ['i' => ['o' => 1]]]],
         'approveAllPendingSignups' => ['o' => 1],
     ];
 }
