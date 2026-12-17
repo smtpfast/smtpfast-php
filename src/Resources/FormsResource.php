@@ -23,10 +23,13 @@ use SMTPfast\Types;
  */
 final class FormsResource
 {
+    public readonly FormsSubmissionsResource $submissions;
+
     public readonly FormsPendingResource $pending;
 
     public function __construct(private readonly Core $core)
     {
+        $this->submissions = new FormsSubmissionsResource($core);
         $this->pending = new FormsPendingResource($core);
     }
 

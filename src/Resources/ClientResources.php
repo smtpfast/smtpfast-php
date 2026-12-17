@@ -13,11 +13,15 @@ use SMTPfast\Core;
  */
 abstract class ClientResources
 {
+    public readonly FeedbackResource $feedback;
+
     public readonly LogsResource $logs;
 
     public readonly EmailsResource $emails;
 
     public readonly InboxesResource $inboxes;
+
+    public readonly AgentsResource $agents;
 
     public readonly ContactPropertiesResource $contactProperties;
 
@@ -57,11 +61,17 @@ abstract class ClientResources
 
     public readonly AnalyticsResource $analytics;
 
+    public readonly DeliverabilityResource $deliverability;
+
+    public readonly ReportsResource $reports;
+
     public function __construct(Core $core)
     {
+        $this->feedback = new FeedbackResource($core);
         $this->logs = new LogsResource($core);
         $this->emails = new EmailsResource($core);
         $this->inboxes = new InboxesResource($core);
+        $this->agents = new AgentsResource($core);
         $this->contactProperties = new ContactPropertiesResource($core);
         $this->contacts = new ContactsResource($core);
         $this->segments = new SegmentsResource($core);
@@ -81,5 +91,7 @@ abstract class ClientResources
         $this->forms = new FormsResource($core);
         $this->linkDomains = new LinkDomainsResource($core);
         $this->analytics = new AnalyticsResource($core);
+        $this->deliverability = new DeliverabilityResource($core);
+        $this->reports = new ReportsResource($core);
     }
 }
