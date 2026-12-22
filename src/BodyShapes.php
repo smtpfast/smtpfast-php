@@ -23,6 +23,7 @@ final class BodyShapes
         'shareEmail' => ['o' => 1],
         'validateEmail' => ['o' => 1],
         'validateEmailBatch' => ['o' => 1],
+        'estimateEmailValidation' => ['o' => 1],
         'markReceivedEmails' => ['o' => 1],
         'updateReceivedEmail' => ['o' => 1],
         'replyToReceivedEmail' => ['o' => 1],

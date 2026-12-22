@@ -19,7 +19,9 @@ use SMTPfast\Types;
  * @phpstan-import-type EmailList from Types
  * @phpstan-import-type EmailSummary from Types
  * @phpstan-import-type EmailValidation from Types
+ * @phpstan-import-type EmailValidationEstimate from Types
  * @phpstan-import-type EmailValidationList from Types
+ * @phpstan-import-type EstimateEmailValidationParams from Types
  * @phpstan-import-type GetEmailMetricsResponse from Types
  * @phpstan-import-type ListClickedLinksResponse from Types
  * @phpstan-import-type SendEmailRequest from Types
@@ -179,5 +181,17 @@ final class EmailsResource
     public function validateBatch(array $params, ?string $idempotencyKey = null, array $options = []): mixed
     {
         return $this->core->request('POST', '/v1/emails/validate/batch', body: $params, bodyShape: 'validateEmailBatch', idempotent: true, idempotencyKey: $idempotencyKey, options: $options);
+    }
+
+    /**
+     * Estimate the cost of a validation batch. `POST /v1/emails/validate/estimate`
+     *
+     * @param EstimateEmailValidationParams $params
+     * @param RequestOptions $options
+     * @return EmailValidationEstimate
+     */
+    public function estimateValidation(array $params, array $options = []): mixed
+    {
+        return $this->core->request('POST', '/v1/emails/validate/estimate', body: $params, bodyShape: 'estimateEmailValidation', options: $options);
     }
 }
