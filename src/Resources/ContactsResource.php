@@ -26,12 +26,15 @@ use SMTPfast\Types;
  */
 final class ContactsResource
 {
+    public readonly ContactsImportsResource $imports;
+
     public readonly ContactsSegmentsResource $segments;
 
     public readonly ContactsTopicsResource $topics;
 
     public function __construct(private readonly Core $core)
     {
+        $this->imports = new ContactsImportsResource($core);
         $this->segments = new ContactsSegmentsResource($core);
         $this->topics = new ContactsTopicsResource($core);
     }

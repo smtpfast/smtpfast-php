@@ -162,9 +162,9 @@ final class AutomationsResource
      * @param RequestOptions $options
      * @return SendAutomationStepTestResponse
      */
-    public function sendStepTest(string $id, string $key, array $params, array $options = []): mixed
+    public function sendStepTest(string $id, string $key, array $params, ?string $idempotencyKey = null, array $options = []): mixed
     {
-        return $this->core->request('POST', '/v1/automations/{id}/steps/{key}/test', pathParams: ['id' => $id, 'key' => $key], body: $params, bodyShape: 'sendAutomationStepTest', options: $options);
+        return $this->core->request('POST', '/v1/automations/{id}/steps/{key}/test', pathParams: ['id' => $id, 'key' => $key], body: $params, bodyShape: 'sendAutomationStepTest', idempotent: true, idempotencyKey: $idempotencyKey, options: $options);
     }
 
     /**
